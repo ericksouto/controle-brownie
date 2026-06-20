@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle Rápido de Brownies</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4a1d12" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topo">
+    <h1>Brownies</h1>
+    <p>Venda rápida + controle de estoque</p>
+  </header>
+
+  <main class="container">
+    <section class="resumo">
+      <div class="card">
+        <span>Estoque</span>
+        <strong id="estoqueTotal">0</strong>
+      </div>
+      <div class="card">
+        <span>Vendidos hoje</span>
+        <strong id="vendidosHoje">0</strong>
+      </div>
+      <div class="card">
+        <span>Faturamento</span>
+        <strong id="faturamentoHoje">R$ 0,00</strong>
+      </div>
+    </section>
+
+    <section class="box destaque">
+      <h2>Venda rápida</h2>
+      <p class="ajuda">Aperte no botão do sabor vendido. Cada toque registra 1 unidade.</p>
+      <div id="botoesVenda" class="botoes-venda"></div>
+    </section>
+
+    <section class="box">
+      <h2>Adicionar sabor / estoque</h2>
+
+      <label>Sabor</label>
+      <input id="saborCadastro" type="text" placeholder="Ex: Tradicional" />
+
+      <label>Quantidade produzida</label>
+      <input id="qtdCadastro" type="number" min="1" placeholder="Ex: 20" />
+
+      <label>Preço de venda unitário</label>
+      <input id="precoCadastro" type="number" min="0" step="0.01" placeholder="Ex: 6,00" />
+
+      <button onclick="adicionarEstoque()">Adicionar ao estoque</button>
+    </section>
+
+    <section class="box">
+      <div class="linha-titulo">
+        <h2>Estoque atual</h2>
+        <button class="secundario" onclick="limparTudo()">Limpar tudo</button>
+      </div>
+
+      <div id="listaEstoque" class="lista-estoque"></div>
+    </section>
+
+    <section class="box">
+      <h2>Últimas vendas</h2>
+      <p class="ajuda">Se registrar errado, toque em cancelar. A unidade volta para o estoque.</p>
+      <div id="ultimasVendas" class="ultimas-vendas"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("service-worker.js");
+    }
+  </script>
+</body>
+</html>

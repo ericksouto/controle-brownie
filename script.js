@@ -1,11 +1,11 @@
-let dados = JSON.parse(localStorage.getItem("controleBrowniePwaV6")) || JSON.parse(localStorage.getItem("controleBrowniePwaV5")) || JSON.parse(localStorage.getItem("controleBrowniePwaV4")) || JSON.parse(localStorage.getItem("controleBrowniePwaV3")) || { sabores: {}, vendas: [] };
+let dados = JSON.parse(localStorage.getItem("controleBrowniePwaV7")) || JSON.parse(localStorage.getItem("controleBrowniePwaV6")) || JSON.parse(localStorage.getItem("controleBrowniePwaV5")) || JSON.parse(localStorage.getItem("controleBrowniePwaV4")) || JSON.parse(localStorage.getItem("controleBrowniePwaV3")) || { sabores: {}, vendas: [] };
 
 let vendaPendente = null;
 
 const cores = ["#6f2e1b","#9b2c2c","#b7791f","#2f855a","#2b6cb0","#6b46c1","#b83280","#285e61","#975a16","#4a5568"];
 
 function salvar() {
-  localStorage.setItem("controleBrowniePwaV6", JSON.stringify(dados));
+  localStorage.setItem("controleBrowniePwaV7", JSON.stringify(dados));
 }
 
 function dinheiro(v) {
@@ -46,10 +46,21 @@ function inicioDoMes() {
   return new Date(hoje.getFullYear(), hoje.getMonth(), 1);
 }
 
+function custoDoSabor(sabor) {
+  return Number(dados.sabores[sabor]?.custo || 0);
+}
+
+function lucroDaVenda(venda) {
+  if (venda.cancelada) return 0;
+  const custoUnit = Number(venda.custoUnitario ?? custoDoSabor(venda.sabor) ?? 0);
+  return venda.total - (custoUnit * venda.qtd);
+}
+
 function adicionarEstoque() {
   const sabor = document.getElementById("saborCadastro").value.trim();
   const qtd = Number(document.getElementById("qtdCadastro").value);
   const preco = Number(document.getElementById("precoCadastro").value);
+  const custo = Number(document.getElementById("custoCadastro")?.value || 0);
 
   if (!sabor || qtd <= 0 || preco <= 0) {
     alert("Preencha sabor, quantidade e preço corretamente.");
@@ -58,16 +69,18 @@ function adicionarEstoque() {
 
   if (!dados.sabores[sabor]) {
     const total = Object.keys(dados.sabores).length;
-    dados.sabores[sabor] = { estoque: 0, produzido: 0, vendido: 0, preco: preco, cor: cores[total % cores.length] };
+    dados.sabores[sabor] = { estoque: 0, produzido: 0, vendido: 0, preco: preco, custo: custo, cor: cores[total % cores.length] };
   }
 
   dados.sabores[sabor].estoque += qtd;
   dados.sabores[sabor].produzido += qtd;
   dados.sabores[sabor].preco = preco;
+  dados.sabores[sabor].custo = custo;
 
   document.getElementById("saborCadastro").value = "";
   document.getElementById("qtdCadastro").value = "";
   document.getElementById("precoCadastro").value = "";
+  if (document.getElementById("custoCadastro")) document.getElementById("custoCadastro").value = "";
 
   salvar();
   atualizarTela();
@@ -93,6 +106,7 @@ function prepararVenda(sabor) {
 
   document.getElementById("vendaSaborSelecionado").textContent = sabor;
   document.getElementById("vendaPrecoSelecionado").textContent = "Preço unitário: " + dinheiro(item.preco);
+  document.getElementById("vendaCustoSelecionado").textContent = "Custo unitário: " + dinheiro(item.custo || 0);
   document.getElementById("vendaEstoqueSelecionado").textContent = "Estoque: " + item.estoque;
   document.getElementById("compradorVenda").value = "";
   document.getElementById("quantidadeVenda").value = 1;
@@ -132,6 +146,7 @@ function atualizarTotalVenda() {
   }
 
   document.getElementById("totalVendaSelecionada").textContent = dinheiro(qtd * item.preco);
+  document.getElementById("lucroVendaSelecionada").textContent = dinheiro(qtd * (item.preco - (item.custo || 0)));
 }
 
 function alterarQuantidadeVenda(valor) {
@@ -186,6 +201,7 @@ function confirmarVenda() {
     qtd: qtd,
     total: item.preco * qtd,
     valorUnitario: item.preco,
+    custoUnitario: item.custo || 0,
     cancelada: false
   });
 
@@ -241,6 +257,20 @@ function atualizarPreco(sabor) {
   atualizarTela();
 }
 
+function atualizarCusto(sabor) {
+  const atual = dados.sabores[sabor].custo || 0;
+  const novo = prompt("Novo custo por brownie para " + sabor + ":", atual);
+  if (novo === null) return;
+  const custo = Number(novo.replace(",", "."));
+  if (custo < 0 || isNaN(custo)) {
+    alert("Custo inválido.");
+    return;
+  }
+  dados.sabores[sabor].custo = custo;
+  salvar();
+  atualizarTela();
+}
+
 function editarSabor(sabor) {
   const novoNome = prompt("Novo nome para o sabor:", sabor);
   if (!novoNome) return;
@@ -279,32 +309,35 @@ function calcularRelatorios() {
   const inicioSemana = inicioDaSemana();
   const inicioMes = inicioDoMes();
 
-  let qtdSemana = 0;
-  let fatSemana = 0;
-  let qtdMes = 0;
-  let fatMes = 0;
+  let qtdSemana = 0, fatSemana = 0, lucroSemana = 0;
+  let qtdMes = 0, fatMes = 0, lucroMes = 0;
   const ranking = {};
 
   dados.vendas.forEach(venda => {
     if (venda.cancelada) return;
     const data = dataVenda(venda);
+    const lucro = lucroDaVenda(venda);
 
     if (data >= inicioSemana) {
       qtdSemana += venda.qtd;
       fatSemana += venda.total;
+      lucroSemana += lucro;
     }
 
     if (data >= inicioMes) {
       qtdMes += venda.qtd;
       fatMes += venda.total;
+      lucroMes += lucro;
       ranking[venda.sabor] = (ranking[venda.sabor] || 0) + venda.qtd;
     }
   });
 
   document.getElementById("vendasSemana").textContent = qtdSemana + " brownies";
-  document.getElementById("faturamentoSemana").textContent = dinheiro(fatSemana);
+  document.getElementById("faturamentoSemana").textContent = "Faturamento: " + dinheiro(fatSemana);
+  document.getElementById("lucroSemana").textContent = "Lucro: " + dinheiro(lucroSemana);
   document.getElementById("vendasMes").textContent = qtdMes + " brownies";
-  document.getElementById("faturamentoMes").textContent = dinheiro(fatMes);
+  document.getElementById("faturamentoMes").textContent = "Faturamento: " + dinheiro(fatMes);
+  document.getElementById("lucroMes").textContent = "Lucro: " + dinheiro(lucroMes);
 
   const rankingDiv = document.getElementById("rankingSabores");
   const saboresRanking = Object.entries(ranking).sort((a,b) => b[1] - a[1]);
@@ -322,18 +355,70 @@ function calcularRelatorios() {
   `).join("");
 }
 
+function montarHistoricoPorDia() {
+  const hist = document.getElementById("historicoVendas");
+  hist.innerHTML = "";
+
+  if (dados.vendas.length === 0) {
+    hist.innerHTML = '<div class="vazio">Nenhuma venda registrada ainda.</div>';
+    return;
+  }
+
+  const grupos = {};
+  dados.vendas.slice(0, 80).forEach(v => {
+    const dia = v.data || hojeBR();
+    if (!grupos[dia]) grupos[dia] = [];
+    grupos[dia].push(v);
+  });
+
+  Object.keys(grupos).forEach(dia => {
+    const vendasDia = grupos[dia];
+    let qtdDia = 0, fatDia = 0, lucroDia = 0;
+
+    vendasDia.forEach(v => {
+      if (!v.cancelada) {
+        qtdDia += v.qtd;
+        fatDia += v.total;
+        lucroDia += lucroDaVenda(v);
+      }
+    });
+
+    hist.innerHTML += `
+      <div class="grupo-dia">
+        <div class="titulo-dia">${dia}</div>
+        <div class="resumo-dia">${qtdDia} brownies • ${dinheiro(fatDia)} • Lucro ${dinheiro(lucroDia)}</div>
+      </div>
+    `;
+
+    vendasDia.forEach(v => {
+      const comprador = v.comprador || "Cliente avulso";
+      hist.innerHTML += `
+        <div class="${v.cancelada ? "item-venda cancelada" : "item-venda"}">
+          <div>
+            <div class="nome">${comprador}</div>
+            <div class="info">${v.sabor} • Qtd: ${v.qtd} • ${v.hora}${v.cancelada ? " • cancelada" : ""}</div>
+            <div class="info">Lucro estimado: ${v.cancelada ? "R$ 0,00" : dinheiro(lucroDaVenda(v))}</div>
+          </div>
+          <div class="acoes">
+            <strong>${v.cancelada ? "Cancelada" : dinheiro(v.total)}</strong>
+            ${!v.cancelada ? `<button class="cancelar-venda" onclick="cancelarVendaHistorico('${v.id}')">↩ Cancelar</button>` : ""}
+          </div>
+        </div>
+      `;
+    });
+  });
+}
+
 function atualizarTela() {
   const cartoes = document.getElementById("cartoesVenda");
   const estoque = document.getElementById("listaEstoque");
-  const hist = document.getElementById("historicoVendas");
-
   cartoes.innerHTML = "";
   estoque.innerHTML = "";
-  hist.innerHTML = "";
 
   let estoqueTotal = 0;
   let vendidosHoje = 0;
   let faturamentoHoje = 0;
+  let lucroHoje = 0;
 
   const sabores = Object.keys(dados.sabores);
 
@@ -344,6 +429,7 @@ function atualizarTela() {
 
   sabores.forEach(sabor => {
     const item = dados.sabores[sabor];
+    if (item.custo === undefined) item.custo = 0;
     estoqueTotal += item.estoque;
 
     const classe = item.estoque <= 0 ? "cartao-sabor sem-estoque" : "cartao-sabor";
@@ -354,6 +440,7 @@ function atualizarTela() {
           <div class="nome-sabor">${sabor}</div>
           <div class="preco-sabor">${dinheiro(item.preco)}</div>
           <div class="estoque-sabor">Estoque: ${item.estoque}</div>
+          <div class="custo-sabor">Custo: ${dinheiro(item.custo || 0)} • Lucro un.: ${dinheiro(item.preco - (item.custo || 0))}</div>
         </div>
         <div class="vender-texto">Vender</div>
       </button>
@@ -366,7 +453,8 @@ function atualizarTela() {
             <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${item.cor};margin-right:6px;"></span>
             ${sabor}
           </div>
-          <div class="info">Estoque: ${item.estoque} • Produzidos: ${item.produzido} • Vendidos: ${item.vendido} • Preço: ${dinheiro(item.preco)}</div>
+          <div class="info">Estoque: ${item.estoque} • Produzidos: ${item.produzido} • Vendidos: ${item.vendido}</div>
+          <div class="info">Preço: ${dinheiro(item.preco)} • Custo: ${dinheiro(item.custo || 0)} • Lucro un.: ${dinheiro(item.preco - (item.custo || 0))}</div>
         </div>
         <div class="acoes">
           <button class="mini-largo" onclick="produzirRapido('${sabor}', 10)">+10</button>
@@ -374,6 +462,7 @@ function atualizarTela() {
           <button class="mini-largo" onclick="produzirRapido('${sabor}', 30)">+30</button>
           <button class="mini" onclick="ajustarEstoque('${sabor}', -1)">-</button>
           <button class="mini" onclick="atualizarPreco('${sabor}')">R$</button>
+          <button class="mini custo-btn" onclick="atualizarCusto('${sabor}')">C</button>
           <button class="mini editar" onclick="editarSabor('${sabor}')">✏️</button>
           <button class="mini excluir" onclick="excluirSabor('${sabor}')">🗑️</button>
         </div>
@@ -387,33 +476,16 @@ function atualizarTela() {
     if (v.data === hoje && !v.cancelada) {
       vendidosHoje += v.qtd;
       faturamentoHoje += v.total;
+      lucroHoje += lucroDaVenda(v);
     }
   });
 
-  dados.vendas.slice(0, 30).forEach(v => {
-    const comprador = v.comprador || "Cliente avulso";
-
-    hist.innerHTML += `
-      <div class="${v.cancelada ? "item-venda cancelada" : "item-venda"}">
-        <div>
-          <div class="nome">${comprador}</div>
-          <div class="info">${v.sabor} • Qtd: ${v.qtd} • ${v.data} às ${v.hora}${v.cancelada ? " • cancelada" : ""}</div>
-        </div>
-        <div class="acoes">
-          <strong>${v.cancelada ? "Cancelada" : dinheiro(v.total)}</strong>
-          ${!v.cancelada ? `<button class="cancelar-venda" onclick="cancelarVendaHistorico('${v.id}')">↩ Cancelar</button>` : ""}
-        </div>
-      </div>
-    `;
-  });
-
-  if (dados.vendas.length === 0) {
-    hist.innerHTML = '<div class="vazio">Nenhuma venda registrada ainda.</div>';
-  }
+  montarHistoricoPorDia();
 
   document.getElementById("estoqueTotal").textContent = estoqueTotal;
   document.getElementById("vendidosHoje").textContent = vendidosHoje;
   document.getElementById("faturamentoHoje").textContent = dinheiro(faturamentoHoje);
+  document.getElementById("lucroHoje").textContent = dinheiro(lucroHoje);
 
   calcularRelatorios();
   salvar();
@@ -422,6 +494,7 @@ function atualizarTela() {
 function limparTudo() {
   if (!confirm("Tem certeza que deseja apagar tudo?")) return;
 
+  localStorage.removeItem("controleBrowniePwaV7");
   localStorage.removeItem("controleBrowniePwaV6");
   localStorage.removeItem("controleBrowniePwaV5");
   localStorage.removeItem("controleBrowniePwaV4");

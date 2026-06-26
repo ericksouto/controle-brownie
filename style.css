@@ -46,3 +46,31 @@
     width:100%;
   }
 }
+
+
+.pendentes-box{
+  border:2px solid #facc15;
+}
+
+.item-pendente{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:10px;
+  padding:13px 0;
+  border-bottom:1px solid #f0ded5;
+}
+
+.item-pendente:last-child{
+  border-bottom:0;
+}
+
+@media(max-width:720px){
+  .item-pendente{
+    grid-template-columns:1fr;
+  }
+}
+
+
+.area-pendente-titulo{
+  margin-top:14px;
+}

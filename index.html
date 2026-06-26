@@ -23,6 +23,19 @@
       <div class="card-resumo lucro-card"><span>Lucro hoje</span><strong id="lucroHoje">R$ 0,00</strong></div>
     </section>
 
+    <section class="box pendentes-box">
+      <button class="botao-toggle" id="botaoPendentes" onclick="alternarPendentes()">Ver pendentes</button>
+      <div id="areaPendentes" style="display:none;">
+        <div class="linha-titulo area-pendente-titulo">
+          <div>
+            <h2>Recebimentos pendentes</h2>
+            <p class="ajuda" id="resumoPendentes">0 vendas pendentes • R$ 0,00</p>
+          </div>
+        </div>
+        <div id="listaPendentes"></div>
+      </div>
+    </section>
+
     <section class="box destaque">
       <h2>Venda rápida</h2>
       <p class="ajuda">Toque no cartão, informe cliente e quantidade.</p>

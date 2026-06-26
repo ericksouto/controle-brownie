@@ -1,7 +1,8 @@
-let dados=JSON.parse(localStorage.getItem("controleBrowniePwaV15"))||JSON.parse(localStorage.getItem("controleBrowniePwaV14Corrigido"))||JSON.parse(localStorage.getItem("controleBrowniePwaV13"))||JSON.parse(localStorage.getItem("controleBrowniePwaV12"))||JSON.parse(localStorage.getItem("controleBrowniePwaV11"))||JSON.parse(localStorage.getItem("controleBrowniePwaV10"))||JSON.parse(localStorage.getItem("controleBrowniePwaV8"))||JSON.parse(localStorage.getItem("controleBrowniePwaV7"))||JSON.parse(localStorage.getItem("controleBrowniePwaV6"))||{sabores:{},vendas:[]};
+let dados=JSON.parse(localStorage.getItem("controleBrowniePwaV17"))||JSON.parse(localStorage.getItem("controleBrowniePwaV16"))||JSON.parse(localStorage.getItem("controleBrowniePwaV15"))||JSON.parse(localStorage.getItem("controleBrowniePwaV14Corrigido"))||JSON.parse(localStorage.getItem("controleBrowniePwaV13"))||JSON.parse(localStorage.getItem("controleBrowniePwaV12"))||JSON.parse(localStorage.getItem("controleBrowniePwaV11"))||JSON.parse(localStorage.getItem("controleBrowniePwaV10"))||JSON.parse(localStorage.getItem("controleBrowniePwaV8"))||JSON.parse(localStorage.getItem("controleBrowniePwaV7"))||JSON.parse(localStorage.getItem("controleBrowniePwaV6"))||{sabores:{},vendas:[]};
 let vendaPendente=null;
+let pendentesAberto=false;
 const cores=["#6f2e1b","#9b2c2c","#b7791f","#2f855a","#2b6cb0","#6b46c1","#b83280","#285e61","#975a16","#4a5568"];
-function salvar(){localStorage.setItem("controleBrowniePwaV15",JSON.stringify(dados))}
+function salvar(){localStorage.setItem("controleBrowniePwaV17",JSON.stringify(dados))}
 function dinheiro(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
 function hojeBR(){return new Date().toLocaleDateString("pt-BR")}
 function dataISO(){return new Date().toISOString()}
@@ -38,6 +39,62 @@ function rankingHtml(titulo,rank){const arr=Object.entries(rank).sort((a,b)=>b[1
 function calcularRelatorios(){const is=inicioDaSemana(),im=inicioDoMes(),sem=somaVendas(v=>dataVenda(v)>=is),mes=somaVendas(v=>dataVenda(v)>=im);document.getElementById("vendasSemana").textContent=sem.q+" brownies";document.getElementById("faturamentoSemana").textContent="Faturamento: "+dinheiro(sem.f);document.getElementById("lucroSemana").textContent="Lucro: "+dinheiro(sem.l);document.getElementById("vendasMes").textContent=mes.q+" brownies";document.getElementById("faturamentoMes").textContent="Faturamento: "+dinheiro(mes.f);document.getElementById("lucroMes").textContent="Lucro: "+dinheiro(mes.l);document.getElementById("rankingSabores").innerHTML=rankingHtml("Mais vendidos no mês",mes.rank);calcularRelatorioDiario()}
 function calcularRelatorioDiario(){const dia=document.getElementById("filtroDiaRelatorio").value,rel=somaVendas(v=>(v.data||hojeBR())===dia);document.getElementById("vendasDia").textContent=rel.q+" brownies";document.getElementById("faturamentoDia").textContent="Faturamento: "+dinheiro(rel.f);document.getElementById("lucroDia").textContent="Lucro: "+dinheiro(rel.l);document.getElementById("pendenteDia").textContent="Pendente: "+dinheiro(rel.pend);document.getElementById("rankingDia").innerHTML=rankingHtml("Vendidos no dia selecionado",rel.rank)}
 function montarHistoricoFiltrado(){const hist=document.getElementById("historicoVendas"),dia=document.getElementById("filtroDiaHistorico").value;const vendas=dados.vendas.filter(v=>(v.data||hojeBR())===dia);if(!vendas.length){hist.innerHTML='<div class="vazio">Nenhuma venda nesse dia.</div>';return}const rel=somaVendas(v=>(v.data||hojeBR())===dia);hist.innerHTML=`<div class="titulo-dia">${dia}</div><div class="resumo-dia">${rel.q} brownies • ${dinheiro(rel.f)} • Lucro ${dinheiro(rel.l)} • Pendente ${dinheiro(rel.pend)}</div>`+vendas.map(v=>`<div class="${v.cancelada?"item-venda cancelada":"item-venda"}"><div><div class="nome">${v.comprador||"Cliente avulso"}</div><div class="info"><span class="tag-sabor" style="background:${corDoSabor(v.sabor)}">${v.sabor} ×${v.qtd}</span> <span class="hora-venda">${v.hora}${v.cancelada?" • cancelada":""}</span></div><div class="info">Lucro: ${v.cancelada?"R$ 0,00":dinheiro(lucroDaVenda(v))}</div></div><div class="acoes"><strong>${v.cancelada?"Cancelada":dinheiro(v.total)}</strong>${!v.cancelada?`<button class="${v.pago===false?"status-toggle status-toggle-pendente":"status-toggle status-toggle-pago"}" onclick="alternarPagamento('${v.id}')">${v.pago===false?"Pendente":"Pago"}</button><button class="cancelar-venda" onclick="cancelarVendaHistorico('${v.id}')">↩ Cancelar</button>`:""}</div></div>`).join("")}
-function atualizarTela(){const cartoes=document.getElementById("cartoesVenda"),estoque=document.getElementById("listaEstoque");cartoes.innerHTML="";estoque.innerHTML="";let et=0,vh=0,fh=0,lh=0;const sabores=Object.keys(dados.sabores);if(!sabores.length){cartoes.innerHTML='<div class="vazio">Cadastre um sabor primeiro.</div>';estoque.innerHTML='<div class="vazio">Nenhum sabor cadastrado ainda.</div>'}sabores.forEach(s=>{const item=dados.sabores[s],c=custoSabor(s);et+=item.estoque;const classe=item.estoque<=0?"cartao-sabor sem-estoque":"cartao-sabor";cartoes.innerHTML+=`<button class="${classe}" style="background:${item.cor}" onclick="prepararVenda('${s}')" ${item.estoque<=0?"disabled":""}><div><div class="nome-sabor">${s}</div><div class="preco-sabor">${dinheiro(item.preco)}</div><div class="estoque-sabor">Estoque: ${item.estoque}</div><div class="custo-sabor">Custo: ${dinheiro(c)} • Lucro un.: ${dinheiro(item.preco-c)}</div></div><div class="vender-texto">Vender</div></button>`;estoque.innerHTML+=`<div class="item-estoque"><div><div class="nome"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${item.cor};margin-right:6px;"></span>${s}</div><div class="info">Estoque: ${item.estoque} • Produzidos: ${item.produzido} • Vendidos: ${item.vendido}</div><div class="info">Preço: ${dinheiro(item.preco)} • Custo estimado: ${dinheiro(c)} • Lucro un.: ${dinheiro(item.preco-c)}</div></div><div class="acoes"><button class="mini-largo" onclick="produzirRapido('${s}',5)">+5</button><button class="mini-largo" onclick="produzirRapido('${s}',10)">+10</button><button class="mini" onclick="ajustarEstoque('${s}',-1)">-</button><button class="mini" onclick="atualizarPreco('${s}')">R$</button><button class="mini custo-btn" onclick="atualizarCusto('${s}')">C</button><button class="mini editar" onclick="editarSabor('${s}')">✏️</button><button class="mini excluir" onclick="excluirSabor('${s}')">🗑️</button></div></div>`});dados.vendas.forEach(v=>{if(v.data===hojeBR()&&!v.cancelada){vh+=v.qtd;fh+=v.total;lh+=lucroDaVenda(v)}});document.getElementById("estoqueTotal").textContent=et;document.getElementById("vendidosHoje").textContent=vh;document.getElementById("faturamentoHoje").textContent=dinheiro(fh);document.getElementById("lucroHoje").textContent=dinheiro(lh);atualizarFiltro("filtroDiaHistorico");atualizarFiltro("filtroDiaRelatorio");calcularRelatorios();montarHistoricoFiltrado();salvar()}
-function limparTudo(){if(!confirm("Tem certeza que deseja apagar tudo?"))return;["controleBrowniePwaV15","controleBrowniePwaV14Corrigido","controleBrowniePwaV13","controleBrowniePwaV12","controleBrowniePwaV11","controleBrowniePwaV10","controleBrowniePwaV8","controleBrowniePwaV7","controleBrowniePwaV6"].forEach(k=>localStorage.removeItem(k));dados={sabores:{},vendas:[]};atualizarTela()}
+
+
+function alternarPendentes(){
+  pendentesAberto=!pendentesAberto;
+  montarPendentes();
+}
+
+function montarPendentes(){
+  const area=document.getElementById("areaPendentes");
+  const lista=document.getElementById("listaPendentes");
+  const resumo=document.getElementById("resumoPendentes");
+  if(!area||!lista||!resumo)return;
+
+  const pendentes=dados.vendas.filter(v=>!v.cancelada && v.pago===false);
+  const total=pendentes.reduce((s,v)=>s+v.total,0);
+
+  const botao=document.getElementById("botaoPendentes");
+
+  if(!pendentes.length){
+    pendentesAberto=false;
+    area.style.display="none";
+    lista.innerHTML="";
+    resumo.textContent="0 vendas pendentes • R$ 0,00";
+    if(botao) botao.textContent="Ver pendentes";
+    return;
+  }
+
+  if(botao) botao.textContent=pendentesAberto ? "Ocultar pendentes ("+pendentes.length+")" : "Ver pendentes ("+pendentes.length+") • "+dinheiro(total);
+
+  if(!pendentesAberto){
+    area.style.display="none";
+    lista.innerHTML="";
+    resumo.textContent=pendentes.length+" venda(s) pendente(s) • "+dinheiro(total);
+    return;
+  }
+
+  area.style.display="block";
+  resumo.textContent=pendentes.length+" venda(s) pendente(s) • "+dinheiro(total);
+
+  lista.innerHTML=pendentes.map(v=>`
+    <div class="item-pendente">
+      <div>
+        <div class="nome">${v.comprador||"Cliente avulso"}</div>
+        <div class="info">
+          <span class="tag-sabor" style="background:${corDoSabor(v.sabor)}">${v.sabor} ×${v.qtd}</span>
+          <span class="hora-venda">${v.data} às ${v.hora}</span>
+        </div>
+      </div>
+      <div class="acoes">
+        <strong>${dinheiro(v.total)}</strong>
+        <button class="status-toggle status-toggle-pendente" onclick="alternarPagamento('${v.id}')">Pendente</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function atualizarTela(){const cartoes=document.getElementById("cartoesVenda"),estoque=document.getElementById("listaEstoque");cartoes.innerHTML="";estoque.innerHTML="";let et=0,vh=0,fh=0,lh=0;const sabores=Object.keys(dados.sabores);if(!sabores.length){cartoes.innerHTML='<div class="vazio">Cadastre um sabor primeiro.</div>';estoque.innerHTML='<div class="vazio">Nenhum sabor cadastrado ainda.</div>'}sabores.forEach(s=>{const item=dados.sabores[s],c=custoSabor(s);et+=item.estoque;const classe=item.estoque<=0?"cartao-sabor sem-estoque":"cartao-sabor";cartoes.innerHTML+=`<button class="${classe}" style="background:${item.cor}" onclick="prepararVenda('${s}')" ${item.estoque<=0?"disabled":""}><div><div class="nome-sabor">${s}</div><div class="preco-sabor">${dinheiro(item.preco)}</div><div class="estoque-sabor">Estoque: ${item.estoque}</div><div class="custo-sabor">Custo: ${dinheiro(c)} • Lucro un.: ${dinheiro(item.preco-c)}</div></div><div class="vender-texto">Vender</div></button>`;estoque.innerHTML+=`<div class="item-estoque"><div><div class="nome"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${item.cor};margin-right:6px;"></span>${s}</div><div class="info">Estoque: ${item.estoque} • Produzidos: ${item.produzido} • Vendidos: ${item.vendido}</div><div class="info">Preço: ${dinheiro(item.preco)} • Custo estimado: ${dinheiro(c)} • Lucro un.: ${dinheiro(item.preco-c)}</div></div><div class="acoes"><button class="mini-largo" onclick="produzirRapido('${s}',5)">+5</button><button class="mini-largo" onclick="produzirRapido('${s}',10)">+10</button><button class="mini" onclick="ajustarEstoque('${s}',-1)">-</button><button class="mini" onclick="atualizarPreco('${s}')">R$</button><button class="mini custo-btn" onclick="atualizarCusto('${s}')">C</button><button class="mini editar" onclick="editarSabor('${s}')">✏️</button><button class="mini excluir" onclick="excluirSabor('${s}')">🗑️</button></div></div>`});dados.vendas.forEach(v=>{if(v.data===hojeBR()&&!v.cancelada){vh+=v.qtd;fh+=v.total;lh+=lucroDaVenda(v)}});document.getElementById("estoqueTotal").textContent=et;document.getElementById("vendidosHoje").textContent=vh;document.getElementById("faturamentoHoje").textContent=dinheiro(fh);document.getElementById("lucroHoje").textContent=dinheiro(lh);atualizarFiltro("filtroDiaHistorico");atualizarFiltro("filtroDiaRelatorio");calcularRelatorios();montarHistoricoFiltrado();montarPendentes();salvar()}
+function limparTudo(){if(!confirm("Tem certeza que deseja apagar tudo?"))return;["controleBrowniePwaV17","controleBrowniePwaV16","controleBrowniePwaV15","controleBrowniePwaV14Corrigido","controleBrowniePwaV13","controleBrowniePwaV12","controleBrowniePwaV11","controleBrowniePwaV10","controleBrowniePwaV8","controleBrowniePwaV7","controleBrowniePwaV6"].forEach(k=>localStorage.removeItem(k));dados={sabores:{},vendas:[]};atualizarTela()}
 atualizarTela();

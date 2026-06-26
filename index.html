@@ -12,35 +12,33 @@
 <body>
   <header class="topo">
     <h1>Brownies</h1>
-    <p>Venda rápida + controle de estoque e lucro</p>
+    <p>Venda rápida + estoque + lucro</p>
   </header>
 
   <main class="container">
     <section class="resumo">
       <div class="card-resumo"><span>Estoque</span><strong id="estoqueTotal">0</strong></div>
-      <div class="card-resumo"><span>Brownies vendidos hoje</span><strong id="vendidosHoje">0</strong></div>
+      <div class="card-resumo"><span>Vendidos hoje</span><strong id="vendidosHoje">0</strong></div>
       <div class="card-resumo"><span>Faturamento hoje</span><strong id="faturamentoHoje">R$ 0,00</strong></div>
       <div class="card-resumo lucro-card"><span>Lucro hoje</span><strong id="lucroHoje">R$ 0,00</strong></div>
     </section>
 
     <section class="box destaque">
       <h2>Venda rápida</h2>
-      <p class="ajuda">Toque no cartão do sabor vendido, informe o cliente e a quantidade.</p>
+      <p class="ajuda">Toque no cartão, informe cliente e quantidade.</p>
       <div id="cartoesVenda" class="cartoes-venda"></div>
     </section>
 
     <section class="box" id="areaConfirmarVenda" style="display:none;">
       <h2>Confirmar venda</h2>
       <div class="confirmar-venda-card">
-        <div>
-          <div class="nome" id="vendaSaborSelecionado">Sabor</div>
-          <div class="info" id="vendaPrecoSelecionado">Preço unitário: R$ 0,00</div>
-          <div class="info" id="vendaCustoSelecionado">Custo unitário: R$ 0,00</div>
-          <div class="info" id="vendaEstoqueSelecionado">Estoque: 0</div>
-        </div>
+        <div class="nome" id="vendaSaborSelecionado">Sabor</div>
+        <div class="info" id="vendaPrecoSelecionado">Preço unitário: R$ 0,00</div>
+        <div class="info" id="vendaCustoSelecionado">Custo unitário: R$ 0,00</div>
+        <div class="info" id="vendaEstoqueSelecionado">Estoque: 0</div>
 
         <label>Nome do comprador</label>
-        <input id="compradorVenda" type="text" placeholder="Ex: João / Maria / Cliente avulso" />
+        <input id="compradorVenda" type="text" placeholder="Ex: João / Cliente avulso" />
 
         <label>Quantidade</label>
         <div class="quantidade-box">
@@ -57,15 +55,8 @@
           <button onclick="definirQuantidadeVenda(10)">10</button>
         </div>
 
-        <div class="total-venda">
-          <span>Total</span>
-          <strong id="totalVendaSelecionada">R$ 0,00</strong>
-        </div>
-
-        <div class="total-venda lucro-linha">
-          <span>Lucro estimado</span>
-          <strong id="lucroVendaSelecionada">R$ 0,00</strong>
-        </div>
+        <div class="total-venda"><span>Total</span><strong id="totalVendaSelecionada">R$ 0,00</strong></div>
+        <div class="total-venda lucro-linha"><span>Lucro estimado</span><strong id="lucroVendaSelecionada">R$ 0,00</strong></div>
 
         <div class="botoes-confirmar">
           <button class="secundario" onclick="cancelarConfirmacaoVenda()">Voltar</button>
@@ -76,7 +67,18 @@
 
     <section class="box">
       <h2>Relatórios</h2>
-      <div class="relatorios">
+
+      <label>Relatório diário</label>
+      <select id="filtroDiaRelatorio" onchange="calcularRelatorioDiario()"></select>
+
+      <div class="relatorios tres">
+        <div class="relatorio-card">
+          <span>Dia selecionado</span>
+          <strong id="vendasDia">0 brownies</strong>
+          <p id="faturamentoDia">Faturamento: R$ 0,00</p>
+          <p id="lucroDia">Lucro: R$ 0,00</p>
+          <p id="pendenteDia">Pendente: R$ 0,00</p>
+        </div>
         <div class="relatorio-card">
           <span>Semana</span>
           <strong id="vendasSemana">0 brownies</strong>
@@ -90,20 +92,26 @@
           <p id="lucroMes">Lucro: R$ 0,00</p>
         </div>
       </div>
+
+      <div id="rankingDia" class="ranking"></div>
       <div id="rankingSabores" class="ranking"></div>
     </section>
 
     <section class="box">
-      <h2>Adicionar novo sabor</h2>
-      <label>Sabor</label>
-      <input id="saborCadastro" type="text" placeholder="Ex: Tradicional" />
-      <label>Quantidade inicial</label>
-      <input id="qtdCadastro" type="number" min="1" placeholder="Ex: 20" />
-      <label>Preço de venda unitário</label>
-      <input id="precoCadastro" type="number" min="0" step="0.01" placeholder="Ex: 6,00" />
-      <label>Custo por brownie</label>
-      <input id="custoCadastro" type="number" min="0" step="0.01" placeholder="Ex: 1,66" />
-      <button onclick="adicionarEstoque()">Adicionar ao estoque</button>
+      <button class="botao-toggle" onclick="alternarCadastroSabor()">+ Adicionar novo sabor</button>
+
+      <div id="areaCadastroSabor" style="display:none;">
+        <h2>Adicionar novo sabor</h2>
+        <label>Sabor</label>
+        <input id="saborCadastro" type="text" placeholder="Ex: Tradicional" />
+        <label>Quantidade inicial</label>
+        <input id="qtdCadastro" type="number" min="1" placeholder="Ex: 20" />
+        <label>Preço de venda unitário</label>
+        <input id="precoCadastro" type="number" min="0" step="0.01" placeholder="Ex: 5,00" />
+        <label>Custo estimado por brownie</label>
+        <input id="custoCadastro" type="number" min="0" step="0.01" placeholder="Ex: 0,62 ou 1,66" />
+        <button onclick="adicionarEstoque()">Salvar sabor</button>
+      </div>
     </section>
 
     <section class="box">
@@ -116,16 +124,16 @@
 
     <section class="box">
       <h2>Histórico de vendas</h2>
-      <p class="ajuda">Vendas separadas por dia. Você pode cancelar qualquer venda.</p>
+      <p class="ajuda">Escolha um dia para ver apenas as vendas daquele dia.</p>
+      <label>Selecionar dia</label>
+      <select id="filtroDiaHistorico" onchange="montarHistoricoFiltrado()"></select>
       <div id="historicoVendas"></div>
     </section>
   </main>
 
   <script src="script.js"></script>
   <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("service-worker.js");
-    }
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js");
   </script>
 </body>
 </html>

@@ -74,3 +74,69 @@
 .area-pendente-titulo{
   margin-top:14px;
 }
+
+
+.filtros-relatorio{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+}
+
+.filtros-relatorio label{
+  margin-top:8px;
+}
+
+.relatorio-card p:nth-of-type(3){
+  color:#2f855a;
+}
+
+.relatorio-card p:nth-of-type(4){
+  color:#b7791f;
+}
+
+.producao-btn{
+  background:#6b46c1;
+  min-width:86px;
+}
+
+.titulo-interno{
+  margin-top:16px;
+}
+
+.item-producao{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:12px;
+  align-items:center;
+  padding:13px 0;
+  border-bottom:1px solid #f0ded5;
+}
+
+.item-producao:last-child{
+  border-bottom:0;
+}
+
+.quantidade-producao{
+  color:#2f855a;
+  font-size:20px;
+}
+
+@media(max-width:720px){
+  .filtros-relatorio{
+    grid-template-columns:1fr;
+  }
+
+  .item-producao{
+    grid-template-columns:1fr auto;
+  }
+
+  .item-estoque .acoes .mini-largo,
+  .item-estoque .acoes .mini{
+    flex:1 1 62px;
+    width:auto;
+  }
+
+  .item-estoque .acoes .producao-btn{
+    flex-basis:100px;
+  }
+}
